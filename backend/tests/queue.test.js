@@ -48,7 +48,7 @@ describe('students', () => {
   test('join puts the student in line and returns position and wait', () => {
     const result = queue.joinQueue(student, 's1', { note: 'Need to add a class' });
     expect(result.position).toBe(5);
-    expect(result.estimatedWait).toBe(20); // 4 ahead x 10 min / 2 advisors
+    expect(result.estimatedWait).toBe(26); // 4 ahead x 12.8 min (learned, posted 10) / 2 advisors
     expect(names('s1')).toContain('Ana Patel');
     expect(messagesFor(student.id)).toContain('You joined the Registration Help queue at position 5.');
   });
@@ -76,12 +76,12 @@ describe('students', () => {
     expect(found.serviceId).toBe('s2');
     expect(found.position).toBe(3);
     expect(found.total).toBe(4);
-    expect(found.estimatedWait).toBe(30);
+    expect(found.estimatedWait).toBe(38); // 2 ahead x 19.2 min (learned Degree Audit length)
     expect(queue.findEntry(student.id)).toBeNull();
   });
 
   test('previewJoin shows where a new student would land', () => {
-    expect(queue.previewJoin('s4')).toEqual({ serviceId: 's4', position: 3, estimatedWait: 30 });
+    expect(queue.previewJoin('s4')).toEqual({ serviceId: 's4', position: 3, estimatedWait: 23 }); // 2 x 11.6 min learned
   });
 
   test('leaving removes the student and saves it in history', () => {

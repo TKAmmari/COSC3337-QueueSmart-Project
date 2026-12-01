@@ -105,7 +105,8 @@ describe('services routes', () => {
     expect(res.status).toBe(200);
     expect(res.body.service.advisors).toBe(3);
     const est = await request(app).get('/api/queues/s2/estimate?position=4').set('Authorization', `Bearer ${studentToken}`);
-    expect(est.body.estimatedWait).toBe(15); // 3 ahead x 15 min / 3 advisors
+    // Final project: sessions are learned from history (Degree Audit Review really takes ~19.2 min, not 15)
+    expect(est.body.estimatedWait).toBe(19); // 3 ahead x 19.2 min / 3 advisors
   });
 
   test('students can’t change advisors on duty; bad numbers return 400', async () => {
@@ -134,7 +135,7 @@ describe('queue routes', () => {
     expect(me.body.current.serviceId).toBe('s3');
 
     const estimate = await request(app).get('/api/queues/s3/estimate?position=2').set(student);
-    expect(estimate.body.estimatedWait).toBe(25);
+    expect(estimate.body.estimatedWait).toBe(23); // 1 ahead x 22.7 min (learned Change of Major length)
 
     const view = await request(app).get('/api/queues/s3').set(student);
     expect(view.body.entries[0].name).toBeNull(); // other students' names are hidden

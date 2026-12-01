@@ -65,15 +65,16 @@ describe('advisors on duty', () => {
   const jordanMessages = () => messagesFor('u1');
 
   test('changes the advisor count and the wait estimate', () => {
-    // Jordan is #3 in Degree Audit Review (15 min sessions): 2 ahead x 15 min / 1 advisor = 30 min
+    // Jordan is #3 in Degree Audit Review. Sessions are posted as 15 min but the history says
+    // ~19.2 min (smart estimate): 2 ahead x 19.2 min / 1 advisor = 38 min, and 19 min with 2 advisors
     const service = services.setAdvisors('s2', { advisors: 2 });
     expect(service.advisors).toBe(2);
-    expect(estimateWait(service, 3)).toBe(15);
+    expect(estimateWait(service, 3)).toBe(19);
   });
 
   test('tells students in line their new estimated wait', () => {
     services.setAdvisors('s2', { advisors: 2 });
-    expect(jordanMessages()[0]).toBe('Degree Audit Review now has 2 advisors on duty. Your estimated wait is now about 15 min.');
+    expect(jordanMessages()[0]).toBe('Degree Audit Review now has 2 advisors on duty. Your estimated wait is now about 19 min.');
   });
 
   test('no change, no notifications', () => {
