@@ -20,6 +20,17 @@ const data = {
   version: 0
 };
 
+// Small repeatable random number generator (mulberry32) for the demo history.
+function seededRandom(seed) {
+  let a = seed;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
 function newId(prefix) {
   return prefix + crypto.randomBytes(4).toString('hex');
 }
@@ -36,8 +47,8 @@ const insertService = db.prepare(`INSERT INTO services (service_id, name, descri
 const insertQueue = db.prepare(`INSERT INTO queues (queue_id, service_id, status, created_at)
   VALUES (@queueId, @id, @status, @now)`);
 const insertEntry = db.prepare(`INSERT INTO queue_entries
-  (entry_id, queue_id, user_id, display_name, position, priority, join_time, status, note, last_position, ended_at, outcome)
-  VALUES (@id, @queueId, @userId, @name, @position, @priority, @joinedAt, @status, '', @position, @endedAt, @outcome)`);
+  (entry_id, queue_id, user_id, display_name, position, priority, join_time, status, note, last_position, ended_at, outcome, advisors_on_duty)
+  VALUES (@id, @queueId, @userId, @name, @position, @priority, @joinedAt, @status, '', @position, @endedAt, @outcome, @advisors)`);
 const insertNotification = db.prepare(`INSERT INTO notifications (notification_id, user_id, type, message, created_at, status)
   VALUES (@id, @userId, @type, @text, @time, @status)`);
 
@@ -87,7 +98,7 @@ const resetData = transaction(() => {
     s4: [['e41', 'Luis Romero', 'high', 14], ['e42', 'Chloe Martin', 'high', 6]]
   };
   Object.entries(waiting).forEach(([serviceId, rows]) => rows.forEach(([id, name, priority, minutes, userId = null], i) => {
-    insertEntry.run({ id, queueId: queueOf[serviceId], userId, name, position: i + 1, priority, joinedAt: minutesAgo(minutes), status: 'waiting', endedAt: null, outcome: null });
+    insertEntry.run({ id, queueId: queueOf[serviceId], userId, name, position: i + 1, priority, joinedAt: minutesAgo(minutes), status: 'waiting', endedAt: null, outcome: null, advisors: null });
   }));
 
   // Visits that already ended: Jordan's past visits (their history) ...
@@ -106,11 +117,41 @@ const resetData = transaction(() => {
   });
   ended.push(['t12', 's1', null, 'Zoe Robinson', earlierToday(250), 0, 'no-show']);
 
+  // Final project: three weeks of earlier walk-in visits, so the smart wait estimate
+  // and the reports have real history to work with. sessionMinutes is how long a
+  // session actually took per advisor (on purpose a bit different from the posted
+  // length, so the smart estimate has something to correct). A fixed random seed
+  // makes the demo data, and the tests, the same every time.
+  const random = seededRandom(4353);
+  const firstNames = ['Ryan', 'Nora', 'Adam', 'Leah', 'Omar', 'Priya', 'Caleb', 'Ivy', 'Diego', 'Sara', 'Tyler', 'Mei', 'Jacob', 'Fatima', 'Owen', 'Lily'];
+  const lastNames = ['Scott', 'Bennett', 'Flores', 'Kim', 'Haddad', 'Shah', 'Young', 'Morgan', 'Ramos', 'Ali', 'Turner', 'Price'];
+  const pastNames = firstNames.flatMap((first) => lastNames.map((last) => `${first} ${last}`));
+  const sessionMinutes = { s1: 13, s2: 19, s3: 22, s4: 12 };
+  const visitsPerDay = { s1: 10, s2: 6, s3: 4, s4: 5 };
+  for (let day = 21; day >= 1; day -= 1) {
+    services.filter((s) => sessionMinutes[s.id]).forEach((s) => {
+      let time = daysAgo(day, 9 + Math.floor(random() * 5), Math.floor(random() * 60));
+      const visits = visitsPerDay[s.id] - 1 + Math.floor(random() * 3);
+      for (let k = 0; k < visits; k += 1) {
+        const roll = random();
+        const outcome = roll < 0.08 ? 'no-show' : roll < 0.14 ? 'left queue' : 'completed';
+        const wait = 3 + Math.floor(random() * 30);
+        const name = pastNames[Math.floor(random() * pastNames.length)];
+        if (outcome === 'completed') {
+          time += (sessionMinutes[s.id] / s.advisors) * (0.75 + random() * 0.5) * MINUTE;
+          ended.push([`p${day}-${s.id}-${k}`, s.id, null, name, Math.round(time), wait, outcome]);
+        } else {
+          ended.push([`p${day}-${s.id}-${k}`, s.id, null, name, Math.round(time) + MINUTE, wait, outcome]);
+        }
+      }
+    });
+  }
+
   ended.forEach(([id, serviceId, userId, name, endedAt, wait, outcome]) => {
     const service = services.find((s) => s.id === serviceId);
     insertEntry.run({
       id, queueId: queueOf[serviceId], userId, name, position: null, priority: service.priority,
-      joinedAt: endedAt - wait * MINUTE, status: outcome === 'completed' ? 'served' : 'canceled', endedAt, outcome
+      joinedAt: endedAt - wait * MINUTE, status: outcome === 'completed' ? 'served' : 'canceled', endedAt, outcome, advisors: service.advisors
     });
   });
 
@@ -132,4 +173,4 @@ function seedIfEmpty() {
 
 seedIfEmpty();
 
-module.exports = { db, transaction, data, newId, resetData, seedIfEmpty, MINUTE };
+module.exports = { db, transaction, data, newId, resetData, seedIfEmpty, seededRandom, MINUTE };
