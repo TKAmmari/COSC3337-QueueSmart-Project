@@ -9,6 +9,7 @@ const { authRouter, usersRouter } = require('./routes/auth');
 const servicesRouter = require('./routes/services');
 const queuesRouter = require('./routes/queues');
 const { notificationsRouter, historyRouter, appointmentsRouter, statsRouter } = require('./routes/other');
+const reportsRouter = require('./routes/reports');
 
 const app = express();
 app.use(express.json());
@@ -33,6 +34,7 @@ app.use('/api/notifications', notificationsRouter);
 app.use('/api/history', historyRouter);
 app.use('/api/appointments', appointmentsRouter);
 app.use('/api/stats', statsRouter);
+app.use('/api/reports', reportsRouter);
 
 app.get('/api/version', (req, res) => {
   res.json({ version: data.version });
