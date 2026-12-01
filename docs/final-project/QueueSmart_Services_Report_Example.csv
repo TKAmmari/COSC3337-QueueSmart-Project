@@ -1,0 +1,6 @@
+﻿Service,Description,Status,Priority,Advisors on duty,Posted session length (min),Learned session length (min),Sessions learned from,Waiting now,Visits,Served,No-shows,Left or canceled,Average wait (min),Longest wait (min)
+Registration Help,"Adding, dropping, or swapping classes and fixing registration errors.",Open,medium,2,10,12.8,157,4,209,182,13,14,17,32
+Degree Audit Review,Walk through your degree audit and confirm the requirements you still need.,Open,low,1,15,19.2,90,4,136,114,16,6,18,32
+Change of Major,"Talk through switching majors, new requirements, and the petition form.",Open,low,1,25,22.7,55,1,85,78,2,5,17,31
+Registration Hold Resolution,Clear advising or graduation holds that are blocking registration.,Open,high,1,15,11.6,68,2,114,93,11,10,17,32
+Graduation Check,Final review of graduation eligibility before you apply to graduate.,Closed,medium,1,30,30,0,0,0,0,0,0,0,0
