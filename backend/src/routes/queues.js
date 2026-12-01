@@ -2,6 +2,7 @@ const express = require('express');
 const queue = require('../modules/queue');
 const { getService } = require('../modules/services');
 const { estimateWait } = require('../modules/waitTime');
+const { getInsights } = require('../modules/smart');
 const { requireLogin, requireRole } = require('../middleware/auth');
 
 const router = express.Router();
@@ -30,6 +31,11 @@ router.patch('/me/note', requireRole('student'), (req, res) => {
   res.json(queue.updateNote(req.user.id, req.body));
 });
 
+// Smart feature: leave your queue and join a related one with a shorter wait, in one step.
+router.post('/me/switch', requireRole('student'), (req, res) => {
+  res.json(queue.switchQueue(req.user, req.body));
+});
+
 // ----- looking at a queue -----
 router.get('/:serviceId', (req, res) => {
   res.json({ entries: queue.viewQueue(req.params.serviceId, req.user) });
@@ -45,6 +51,12 @@ router.get('/:serviceId/search', requireRole('admin'), (req, res) => {
 
 router.get('/:serviceId/projection', (req, res) => {
   res.json(queue.previewJoin(req.params.serviceId));
+});
+
+// Smart feature: the wait estimate, what it's based on, and shorter related queues.
+// ?position=N for a student already in line; without it, "if I joined now".
+router.get('/:serviceId/insights', (req, res) => {
+  res.json(getInsights(req.params.serviceId, req.query.position));
 });
 
 router.get('/:serviceId/estimate', (req, res) => {

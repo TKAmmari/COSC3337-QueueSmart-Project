@@ -203,6 +203,19 @@ const leaveQueue = transaction((userId) => {
   return { left: true };
 });
 
+// Final project (smart feature 2): move to a related service with a shorter line in
+// one step. Leaving and joining run in one transaction, so if the join fails (the
+// other service just closed, say) the student keeps their original spot.
+const switchQueue = transaction((user, body = {}) => {
+  validate(body, { serviceId: { label: 'Service', required: true, type: 'string', maxLength: 50 } });
+  const found = findEntry(user.id);
+  if (!found) throw new ApiError(404, 'You are not in a queue.');
+  if (found.serviceId === body.serviceId) throw new ApiError(409, 'You are already in that queue.');
+  getService(body.serviceId); // 404 before leaving if the service doesn't exist
+  leaveQueue(user.id);
+  return joinQueue(user, body.serviceId, { note: found.entry.note });
+});
+
 // ---------- advisors ----------
 
 // Advisor calls the first student in line. Returns null if nobody is waiting.
@@ -336,7 +349,7 @@ function dismissCalled(userId) {
 }
 
 module.exports = {
-  sortQueue, insertPosition, reposition, viewQueue, searchQueue, previewJoin, findEntry, joinQueue, updateNote, leaveQueue,
+  sortQueue, insertPosition, reposition, viewQueue, searchQueue, previewJoin, findEntry, joinQueue, updateNote, leaveQueue, switchQueue,
   serveNext, removeEntry, moveEntry, setPriority, applyPriorityAging, ageQueue, ageAllQueues, startPriorityAging,
   AGING_INTERVAL_MS, getCalled, dismissCalled, getQueue, saveQueue
 };
