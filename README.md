@@ -1,4 +1,4 @@
-# QueueSmart (Assignments 2, 3, and 4)
+# QueueSmart (Assignments 2, 3, 4, and the Final Project)
 
 Smart queue management for University Academic Advising. 
 
@@ -73,6 +73,7 @@ seconds and shows notifications. (Sessions are per tab; data lives on the server
 | Service management | `services.html` | `js/pages/services.js` |
 | Queue management | `admin-queue.html` | `js/pages/admin-queue.js` |
 | My profile (A4, students and advisors) | `profile.html` | `js/pages/profile.js` |
+| Reports (final project, advisors) | `reports.html` | `js/pages/reports.js` |
 | Notifications (bell, panel, toasts) | every signed-in page | `js/app.js` |
 
 ## Project structure
@@ -133,6 +134,48 @@ the front-end checks are for convenience only.
 A student's history is their `queue_entries` rows that are no longer waiting. The schema
 enforces required fields, length limits, types, allowed values, unique emails and service
 names, and foreign keys. See `backend/README.md` for details.
+
+## Final project: smart features and reports
+
+**Smart feature 1: wait estimates that learn from history.** The A1 rule is still
+*people ahead × session length ÷ advisors on duty*, but the session length is now learned
+from past visits instead of always using the length typed in when the service was
+created. An advisor clicks *Serve next* when they start with the next student, so the time
+between two completed visits is how long a session really took. The server (`backend/src/modules/waitTime.js`):
+
+- looks at the last 30 days of completed visits for that service
+- multiplies each gap by the advisors on duty at the time (saved on every visit), giving
+  minutes per session for one advisor
+- skips idle gaps (longer than 3× the posted length) and double clicks
+- takes the median, and mixes it with the posted length by how much history there is
+  (10 sessions = half and half, 90 sessions ≈ 90% history)
+
+Example from the demo data: Degree Audit Review is posted as 15 min but really takes about
+19 min, so Jordan (#3) sees ~38 min instead of 30. The Join and Queue Status screens explain
+this in a "Smart estimate" note.
+
+**Smart feature 2: shorter related queue.** When your wait is 15+ minutes, QueueSmart
+looks for an open, *related* service (one whose name or description shares a meaningful
+keyword, e.g. "Registration Help" ↔ "Registration Hold Resolution") where you'd be seen at
+least 10 minutes (and 25%) sooner. The Join page offers *Choose this instead*; the Queue
+Status page offers *Switch to this queue*, which leaves and joins in one database
+transaction (`POST /api/queues/me/switch`), so if the join fails you keep your spot.
+Code: `backend/src/modules/smart.js`.
+
+**Reports (advisors only).** *Reports* in the advisor sidebar. Pick a date range and a
+service (default: last 30 days, all services) to see:
+
+- queue usage: students served, visits, average and longest wait, no-show rate, busiest hour, daily activity
+- services: details (status, priority, advisors, posted vs learned session length) and their queue activity
+- users and their queue participation history (registered students and walk-ins)
+- every visit (who, which service, when, wait, outcome)
+
+Each table downloads as **CSV** (`GET /api/reports/<users|services|usage|daily|visits>.csv`),
+and **Print / Save as PDF** prints the whole report. Code: `backend/src/modules/reports.js`.
+
+The demo data now includes three weeks of earlier walk-in visits so the reports and the
+smart estimate have history. Run `npm run db:reset` once after pulling so your local
+database gets it (A4 databases also get the new `advisors_on_duty` column added automatically).
 
 ## Git workflow
 

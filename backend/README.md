@@ -55,7 +55,9 @@ tests/                 Jest tests, one file per module + api.test.js for the HTT
 | `modules/auth.js` | Register (with validation), log in (returns a token that expires after 8 hours), log out, look up users, read and update the user's profile. Roles: `student`, `admin`. Passwords are stored hashed. |
 | `modules/services.js` | Create, edit, list, and open/close services (name, description, duration, priority). Set how many advisors are on duty (1–10); students in line are told their new estimated wait. |
 | `modules/queue.js` | Join, leave, see your position; advisors serve next, remove, move, change priority. Order is priority, then arrival time. **Priority aging** runs automatically every minute: low → medium after 1.5× the session length, anything → high after 2.5×. |
-| `modules/waitTime.js` | Estimated wait = people ahead × session length ÷ advisors on duty. |
+| `modules/waitTime.js` | Estimated wait = people ahead × session length ÷ advisors on duty. **Final project:** the session length is learned from the last 30 days of completed visits (median gap between serves × advisors on duty, idle gaps skipped, mixed with the posted length by sample size). |
+| `modules/smart.js` | **Final project.** Insights for a service (estimate, what it's based on, the A1-rule estimate for comparison) and suggestions of related open services with a shorter wait. |
+| `modules/reports.js` | **Final project.** Advisor reports for a date range / service: usage statistics, daily breakdown, services and their activity, users and their participation history, every visit. CSV export. |
 | `modules/notifications.js` | Saves notifications: joined, almost ready (#1–#2), moved, served, removed. |
 | `modules/history.js` | Ends a queue visit with its outcome (completed, left queue, canceled, no-show) and lists a student's past visits. |
 | `modules/appointments.js` | Book, change, cancel, and check in for appointments. Check-in puts the student in that service's queue. Appointments nobody checked in for are marked missed once their day is over. |
@@ -89,6 +91,10 @@ All routes start with `/api`. Signed-in routes need the header `Authorization: B
 | PUT · POST | `/appointments/:id` · `/appointments/:id/cancel` · `/appointments/:id/check-in` | owner or advisor |
 | POST | `/queues/:serviceId/age-check` (raise priority for long waits) | advisor |
 | GET | `/stats` | advisor |
+| GET | `/queues/:serviceId/insights?position=3` (smart estimate + shorter related queues; no position = if I joined now) | signed in |
+| POST | `/queues/me/switch` (`{ serviceId }`, leave + join in one transaction) | student |
+| GET | `/reports?from=2026-11-01&to=2026-11-30&service=s1` (JSON report) | advisor |
+| GET | `/reports/:type.csv` (`users`, `services`, `usage`, `daily`, `visits`; same filters) | advisor |
 | GET · POST | `/version` · `/demo/reset` (turned off when `NODE_ENV=production`) | anyone |
 
 Errors come back as `{ "error": { "message": "...", "details": [{ "field", "message" }] } }` with status
