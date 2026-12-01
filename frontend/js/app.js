@@ -44,14 +44,16 @@ window.QS = window.QS || {};
     queue: '<circle cx="7" cy="8" r="3"/><circle cx="17" cy="8" r="3"/><path d="M2 20c0-3 2.5-5 5-5s5 2 5 5M12 20c0-3 2.5-5 5-5s5 2 5 5"/>',
     bell: '<path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/>',
     user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/>',
-    out: '<path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 17l5-5-5-5M15 12H3"/>'
+    out: '<path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 17l5-5-5-5M15 12H3"/>',
+    report: '<path d="M4 20V11M10 20V5M16 20v-7M21 20H3"/>',
+    spark: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6"/>'
   };
   const icon = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
   QS.icon = icon;
 
   const NAV = {
     student: [['dashboard.html', 'Dashboard', 'home'], ['join.html', 'Join a queue', 'join'], ['appointments.html', 'Appointments', 'calendar'], ['status.html', 'Queue status', 'status'], ['history.html', 'History', 'history'], ['profile.html', 'My profile', 'user']],
-    admin: [['admin-dashboard.html', 'Dashboard', 'home'], ['services.html', 'Services', 'services'], ['admin-queue.html', 'Queue management', 'queue'], ['profile.html', 'My profile', 'user']]
+    admin: [['admin-dashboard.html', 'Dashboard', 'home'], ['services.html', 'Services', 'services'], ['admin-queue.html', 'Queue management', 'queue'], ['reports.html', 'Reports', 'report'], ['profile.html', 'My profile', 'user']]
   };
 
   // ---------- shell ----------
@@ -179,6 +181,25 @@ window.QS = window.QS || {};
         </div>
         <div class="ticket-stub"><span class="label">Your position</span><span class="pos">${found.position}</span><span class="of">of ${found.total} in line</span></div>
       </article>`;
+    },
+    // Final project: explains where the smart wait estimate comes from.
+    smartNote(ins) {
+      const b = ins.basis, svc = QS.store.getService(ins.serviceId);
+      const text = b.usesHistory
+        ? `Smart estimate: over the last ${b.samples} sessions, ${esc(svc.name)} took about <strong>${b.learned} min</strong> per student (posted length ${b.posted} min), so your estimate uses that.`
+        : `No visit history for ${esc(svc.name)} yet, so this uses the posted ${b.posted}-minute session length.`;
+      return `<p class="smart-note">${QS.icon('spark')}<span>${text}</span></p>`;
+    },
+    // Final project: related services where the student would be seen sooner.
+    // action: 'choose' (Join page, selects it) or 'switch' (Queue Status, moves the student).
+    alternatives(ins, action) {
+      if (!ins.alternatives.length) return '';
+      return `<ul class="alt-list" aria-label="Shorter related queues">${ins.alternatives.map(a => `<li class="alt">
+          <div class="panel-head" style="margin:0"><h3>${esc(a.name)}</h3><span class="saves">Save ~${a.saves} min</span></div>
+          <p>${esc(a.description)}</p>
+          <p>Estimated wait ${mins(a.estimatedWait)} at position #${a.position}. Related because both cover <em>${esc(a.sharedKeywords.join(', '))}</em>.</p>
+          <div><button class="btn btn-ghost btn-sm" type="button" data-alt="${a.serviceId}" data-alt-name="${esc(a.name)}">${action === 'switch' ? 'Switch to this queue' : 'Choose this instead'}</button></div>
+        </li>`).join('')}</ul>`;
     },
     statusOf(position, called) {
       if (called) return { key: 'served', label: 'Served' };

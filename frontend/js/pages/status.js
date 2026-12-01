@@ -18,6 +18,7 @@
 
     if (found) {
       const st = QS.ui.statusOf(found.position);
+      const ins = QS.store.getInsights(found.serviceId, found.position);
       const q = QS.store.getQueue(found.serviceId);
       // Privacy (A1): other students appear only as anonymous places in line.
       const ahead = q.slice(0, found.position).map((en, i) =>
@@ -25,9 +26,16 @@
       const msg = st.key === 'almost'
         ? '<div class="alert alert-info" style="background:var(--almost-soft);color:var(--almost);margin:0 0 18px">You\'re almost up. Please head back to the Advising Center and stay close.</div>'
         : '';
+      // Smart suggestion: a related queue where this student would be seen sooner.
+      const shorter = ins.alternatives.length ? `<section class="panel">
+          <div class="panel-head"><h2>Shorter line available</h2><span class="small muted">Only switch if your question fits that service</span></div>
+          ${QS.ui.alternatives(ins, 'switch')}
+          <p class="note">Switching moves you to the other queue in one step and keeps your note for the advisor. If it doesn't work out, you keep your current place.</p>
+        </section>` : '';
       main.innerHTML = `${msg}
         <div class="stack">
           ${QS.ui.ticket(found, { extra: tracker(st.key) })}
+          ${shorter}
           <div class="grid-2">
             <section class="panel">
               <div class="panel-head"><h2>Line ahead of you</h2><span class="small muted">${found.position - 1} ${found.position - 1 === 1 ? 'student' : 'students'}</span></div>
@@ -51,6 +59,7 @@
             </section>
             <section class="panel">
               <div class="panel-head"><h2>About your estimate</h2></div>
+              ${QS.ui.smartNote(ins)}
               <p class="small muted">This is an estimate, not a guaranteed time. It updates whenever someone joins or leaves, a session ends, or an advisor changes priorities. We'll notify you when you're almost ready.</p>
               <div class="btn-row" style="margin-top:16px"><button class="btn btn-danger" type="button" data-leave>Leave queue</button></div>
             </section>
@@ -87,6 +96,14 @@
         }
       });
 
+      main.querySelectorAll('[data-alt]').forEach(b => b.addEventListener('click', async () => {
+        const ok = await QS.ui.confirm({ title: `Switch to ${b.dataset.altName}?`, body: 'You will leave your current queue and join this one. Only do this if your question fits this service.', action: 'Switch queue' });
+        if (!ok) return;
+        try {
+          const result = QS.store.switchQueue(b.dataset.alt);
+          QS.ui.toast(`You're now #${result.position} in ${b.dataset.altName}.`, 'success');
+        } catch (e) { QS.ui.toast(e.message, 'error'); }
+      }));
       main.querySelector('[data-leave]').addEventListener('click', async () => {
         if (await QS.ui.confirm({ title: 'Leave this queue?', body: 'You will lose your place in line. You can join again later, but you will start at the back.', action: 'Leave queue', danger: true })) QS.store.leaveQueue(user.id);
       });

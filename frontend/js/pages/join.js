@@ -31,7 +31,7 @@
       <form id="join-form" class="grid-side">
         <fieldset class="field" style="margin:0">
           <legend class="sr">Choose a service</legend>
-          <p class="lede" style="margin-bottom:14px">Choose the advising service you need. Wait times are estimates based on the students ahead of you and the advisors on duty.</p>
+          <p class="lede" style="margin-bottom:14px">Choose the advising service you need. Wait times are estimates based on the students ahead of you, the advisors on duty, and how long recent sessions actually took.</p>
           <div class="choices">${choices}</div>
         </fieldset>
         <aside class="panel summary" aria-live="polite">
@@ -68,13 +68,24 @@
   function renderSummary() {
     const box = main.querySelector('#summary');
     if (!selected) { box.innerHTML = '<p class="muted" style="margin-bottom:18px">Select a service to see where you would be in line.</p>'; return; }
-    const s = QS.store.getService(selected), pos = QS.store.projectedPosition(s.id);
+    const s = QS.store.getService(selected), ins = QS.store.getInsights(s.id);
     box.innerHTML = `<dl>
       <dt>Service</dt><dd>${esc(s.name)}</dd>
-      <dt>Your position</dt><dd>#${pos}</dd>
-      <dt>Estimated wait</dt><dd>${mins(QS.store.estimateWait(s.id, pos))}</dd>
+      <dt>Your position</dt><dd>#${ins.position}</dd>
+      <dt>Estimated wait</dt><dd>${mins(ins.estimatedWait)}</dd>
       <dt>Session length</dt><dd>${s.duration} min</dd>
-      <dt>Advisors on duty</dt><dd>${s.advisors}</dd></dl>`;
+      <dt>Advisors on duty</dt><dd>${s.advisors}</dd></dl>
+      ${QS.ui.smartNote(ins)}
+      ${ins.alternatives.length ? `<p class="small" style="margin-bottom:8px"><strong>Shorter wait nearby.</strong> If your question also fits this service, you could be seen sooner:</p>` : ''}
+      ${QS.ui.alternatives(ins, 'choose')}`;
+    // Smart suggestion: pick the related service instead (the student still has to press Join).
+    box.querySelectorAll('[data-alt]').forEach(b => b.addEventListener('click', () => {
+      selected = b.dataset.alt;
+      const radio = main.querySelector(`input[name="service"][value="${selected}"]`);
+      if (radio) radio.checked = true;
+      renderSummary();
+      QS.ui.toast(`Selected ${b.dataset.altName}. Press Join queue to confirm.`, 'info');
+    }));
   }
 
   render();

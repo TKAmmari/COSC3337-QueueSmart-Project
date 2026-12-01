@@ -167,6 +167,32 @@ window.QS = window.QS || {};
     markAllRead() { return withToast(() => change('POST', '/notifications/read-all')); },
     deleteNotification(id) { return withToast(() => change('DELETE', `/notifications/${id}`)); },
     clearNotifications() { return withToast(() => change('DELETE', '/notifications')); },
-    stats() { return get('/stats').stats; }
+    stats() { return get('/stats').stats; },
+
+    // ----- final project: smart features -----
+    // The wait estimate, what it's based on, and shorter related queues.
+    // position: the student's place in line, or leave it out for "if I joined now".
+    getInsights(serviceId, position) { return get(`/queues/${serviceId}/insights${position ? `?position=${position}` : ''}`); },
+    switchQueue(serviceId) { return change('POST', '/queues/me/switch', { serviceId }); },
+
+    // ----- final project: reports (advisors only) -----
+    // filters: { from: 'YYYY-MM-DD', to: 'YYYY-MM-DD', service: 'all' | serviceId }
+    getReport(filters) { return get(`/reports?${new URLSearchParams(filters)}`).report; },
+    // Downloads one part of the report as a CSV file (users, services, usage, daily, visits).
+    downloadReport(type, filters) {
+      return fetch(`${API}/reports/${type}.csv?${new URLSearchParams(filters)}`, { headers: { Authorization: `Bearer ${getToken()}` } })
+        .then(async res => {
+          if (!res.ok) throw new Error(((await res.json()).error || {}).message || 'The report could not be downloaded.');
+          const name = (/filename="([^"]+)"/.exec(res.headers.get('Content-Disposition') || '') || [])[1] || `queuesmart-${type}.csv`;
+          const link = document.createElement('a');
+          link.href = URL.createObjectURL(await res.blob());
+          link.download = name;
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+          return name;
+        });
+    }
   };
 })(window.QS);
