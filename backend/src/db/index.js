@@ -71,12 +71,23 @@ function createTables(database) {
   }
 }
 
+// Final project: queue_entries got an advisors_on_duty column. CREATE TABLE IF NOT EXISTS
+// doesn't change a table that already exists, so a database file made in A4 gets the
+// column added here. New databases already have it from schema.sql.
+function migrate(database) {
+  const columns = database.prepare('PRAGMA table_info(queue_entries)').all().map((c) => c.name);
+  if (!columns.includes('advisors_on_duty')) {
+    database.exec('ALTER TABLE queue_entries ADD COLUMN advisors_on_duty INTEGER CHECK (advisors_on_duty IS NULL OR advisors_on_duty BETWEEN 1 AND 10)');
+  }
+}
+
 function openDatabase(file = databaseFile()) {
   if (file !== ':memory:') fs.mkdirSync(path.dirname(file), { recursive: true });
   const database = new DatabaseSync(file);
   database.exec('PRAGMA foreign_keys = ON'); // SQLite only enforces foreign keys when this is on
   if (file !== ':memory:') database.exec('PRAGMA journal_mode = WAL');
   createTables(database);
+  migrate(database);
   return database;
 }
 
@@ -105,4 +116,4 @@ function transaction(fn) {
   };
 }
 
-module.exports = { db, transaction, openDatabase, databaseFile, DEFAULT_FILE };
+module.exports = { db, transaction, openDatabase, migrate, databaseFile, DEFAULT_FILE };

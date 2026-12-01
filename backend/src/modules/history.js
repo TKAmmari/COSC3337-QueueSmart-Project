@@ -14,7 +14,11 @@ function waitMinutes(joinedAt, endedAt) {
 function endEntry(entryId, outcome, endedAt = Date.now()) {
   if (!OUTCOMES.includes(outcome)) throw new ApiError(400, `Outcome must be one of: ${OUTCOMES.join(', ')}.`);
   const status = outcome === 'completed' ? 'served' : 'canceled';
-  db.prepare(`UPDATE queue_entries SET status = ?, outcome = ?, ended_at = ?, position = NULL
+  // advisors_on_duty is saved with the visit so the smart wait estimate (waitTime.js)
+  // knows how many advisors were working when it learns from this visit later.
+  db.prepare(`UPDATE queue_entries SET status = ?, outcome = ?, ended_at = ?, position = NULL,
+      advisors_on_duty = (SELECT s.advisors_on_duty FROM queues q JOIN services s ON s.service_id = q.service_id
+                          WHERE q.queue_id = queue_entries.queue_id)
     WHERE entry_id = ? AND status = 'waiting'`).run(status, outcome, endedAt, entryId);
 }
 

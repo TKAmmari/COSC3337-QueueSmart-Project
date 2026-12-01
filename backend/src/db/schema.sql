@@ -75,6 +75,7 @@ CREATE TABLE IF NOT EXISTS queue_entries (
   aged          INTEGER NOT NULL DEFAULT 0 CHECK (aged IN (0, 1)),  -- priority raised by priority aging
   ended_at      INTEGER,
   outcome       TEXT    CHECK (outcome IS NULL OR outcome IN ('completed', 'left queue', 'canceled', 'no-show')),
+  advisors_on_duty INTEGER CHECK (advisors_on_duty IS NULL OR advisors_on_duty BETWEEN 1 AND 10),  -- advisors working when the visit ended (final project: smart wait estimate)
   CHECK ((status = 'waiting' AND position IS NOT NULL AND ended_at IS NULL AND outcome IS NULL)
       OR (status <> 'waiting' AND position IS NULL AND ended_at IS NOT NULL AND outcome IS NOT NULL))
 );
