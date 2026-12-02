@@ -84,11 +84,16 @@ function migrate(database) {
 function openDatabase(file = databaseFile()) {
   if (file !== ':memory:') fs.mkdirSync(path.dirname(file), { recursive: true });
   const database = new DatabaseSync(file);
-  database.exec('PRAGMA foreign_keys = ON'); // SQLite only enforces foreign keys when this is on
-  if (file !== ':memory:') database.exec('PRAGMA journal_mode = WAL');
-  createTables(database);
-  migrate(database);
-  return database;
+  try {
+    database.exec('PRAGMA foreign_keys = ON'); // SQLite only enforces foreign keys when this is on
+    if (file !== ':memory:') database.exec('PRAGMA journal_mode = WAL');
+    createTables(database);
+    migrate(database);
+    return database;
+  } catch (err) {
+    database.close();
+    throw err;
+  }
 }
 
 const db = openDatabase();
