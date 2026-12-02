@@ -1,7 +1,8 @@
 /* Reports (final project, advisors only).
  * Pick a date range and a service, then see users and their queue history, service
- * activity, and usage statistics. Each table downloads as CSV, and "Print / Save as PDF"
- * prints the whole report (the print styles hide the sidebar and buttons). */
+ * activity, and usage statistics. Each table downloads as CSV, "Summary PDF" exports
+ * a server-generated PDF, and "Print / Save as PDF" prints the whole report (the print
+ * styles hide the sidebar and buttons). */
 (function () {
   const shell = QS.shell.mount({ role: 'admin', title: 'Reports', active: 'reports.html' });
   if (!shell) return;
@@ -54,6 +55,14 @@
         .catch(e => QS.ui.toast(e.message, 'error'))
         .finally(() => { b.disabled = false; });
     }));
+    const pdf = main.querySelector('[data-pdf]');
+    if (pdf) pdf.addEventListener('click', () => {
+      pdf.disabled = true;
+      QS.store.downloadPdfReport(filters)
+        .then(name => QS.ui.toast(`Downloaded ${name}`, 'success'))
+        .catch(e => QS.ui.toast(e.message, 'error'))
+        .finally(() => { pdf.disabled = false; });
+    });
     const print = main.querySelector('[data-print]');
     if (print) print.addEventListener('click', () => window.print());
   }
@@ -70,6 +79,7 @@
         <div class="panel-head">
           <h2>Queue usage · ${prettyDay(r.filters.from)} – ${prettyDay(r.filters.to)} · ${esc(r.filters.serviceName)}</h2>
           <div class="btn-row no-print">${csvButton('usage', 'Summary CSV')}${csvButton('daily', 'Daily CSV')}
+            <button class="btn btn-ghost btn-sm" type="button" data-pdf>Summary PDF</button>
             <button class="btn btn-primary btn-sm" type="button" data-print>Print / Save as PDF</button></div>
         </div>
         <dl class="stats stats-6">

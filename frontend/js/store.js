@@ -193,6 +193,22 @@ window.QS = window.QS || {};
           setTimeout(() => URL.revokeObjectURL(link.href), 1000);
           return name;
         });
+    },
+    // Downloads the full report as a server-generated PDF file.
+    downloadPdfReport(filters) {
+      return fetch(`${API}/reports/report.pdf?${new URLSearchParams(filters)}`, { headers: { Authorization: `Bearer ${getToken()}` } })
+        .then(async res => {
+          if (!res.ok) throw new Error(((await res.json()).error || {}).message || 'The PDF report could not be downloaded.');
+          const name = (/filename="([^"]+)"/.exec(res.headers.get('Content-Disposition') || '') || [])[1] || 'queuesmart-report.pdf';
+          const link = document.createElement('a');
+          link.href = URL.createObjectURL(await res.blob());
+          link.download = name;
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+          return name;
+        });
     }
   };
 })(window.QS);
