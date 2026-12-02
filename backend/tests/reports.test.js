@@ -1,5 +1,5 @@
 // Final project reporting module: users + participation history, service activity,
-// usage statistics, and CSV export. Advisors (admins) only.
+// usage statistics, and CSV/PDF export. Advisors (admins) only.
 const request = require('supertest');
 const app = require('../src/app');
 const { resetData, MINUTE } = require('../src/data/store');
@@ -130,6 +130,17 @@ describe('CSV export', () => {
   });
 });
 
+describe('PDF export', () => {
+  test('generates a PDF buffer for the full report and for an empty period', async () => {
+    const full = await reports.exportPdf({}, advisorUser);
+    expect(full.filename).toMatch(/^queuesmart-report-\d{4}-\d{2}-\d{2}-to-\d{4}-\d{2}-\d{2}\.pdf$/);
+    expect(full.buffer.subarray(0, 5).toString()).toBe('%PDF-');
+
+    const empty = await reports.exportPdf({ from: '2020-01-01', to: '2020-01-31' }, null);
+    expect(empty.buffer.subarray(0, 5).toString()).toBe('%PDF-');
+  });
+});
+
 describe('report routes', () => {
   let student;
   let advisor;
@@ -147,6 +158,8 @@ describe('report routes', () => {
     expect((await request(app).get('/api/reports').set(student)).status).toBe(403);
     expect((await request(app).get('/api/reports')).status).toBe(401);
     expect((await request(app).get('/api/reports/users.csv').set(student)).status).toBe(403);
+    expect((await request(app).get('/api/reports/report.pdf').set(student)).status).toBe(403);
+    expect((await request(app).get('/api/reports/report.pdf')).status).toBe(401);
   });
 
   test('CSV download has the right headers', async () => {
@@ -157,9 +170,19 @@ describe('report routes', () => {
     expect(res.text.replace(/^﻿/, '').startsWith('Name,Email,Type,Visits')).toBe(true);
   });
 
+  test('PDF download returns a PDF file with the right headers', async () => {
+    const res = await request(app).get('/api/reports/report.pdf?service=s1').set(advisor);
+    expect(res.status).toBe(200);
+    expect(res.headers['content-type']).toMatch('application/pdf');
+    expect(res.headers['content-disposition']).toMatch(/attachment; filename="queuesmart-report-/);
+    expect(res.body.subarray(0, 5).toString()).toBe('%PDF-');
+  });
+
   test('bad filters and types are 4xx', async () => {
     expect((await request(app).get('/api/reports?from=2026-13-01').set(advisor)).status).toBe(400);
     expect((await request(app).get('/api/reports?service=zzz').set(advisor)).status).toBe(404);
     expect((await request(app).get('/api/reports/nope.csv').set(advisor)).status).toBe(404);
+    expect((await request(app).get('/api/reports/report.pdf?from=2026-13-01').set(advisor)).status).toBe(400);
+    expect((await request(app).get('/api/reports/report.pdf?service=zzz').set(advisor)).status).toBe(404);
   });
 });
