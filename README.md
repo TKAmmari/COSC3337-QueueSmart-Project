@@ -55,6 +55,8 @@ Demo accounts (mock data):
 You can also register a new account (email must end in `@uh.edu` or `@cougarnet.uh.edu`).
 "Reset demo data" on the sign-in page restores the original mock data.
 
+To register a new advisor account, use the advisor access code `ADVISE-UH`.
+
 **Tip for demos:** sign in as the student in one tab and as the advisor in a second tab.
 When the advisor clicks *Serve next student*, the student's tab updates within about two
 seconds and shows notifications. (Sessions are per tab; data lives on the server.)
